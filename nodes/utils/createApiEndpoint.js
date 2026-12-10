@@ -27,7 +27,13 @@ function createApiEndpoint(RED, options) {
 
 			return res.json(data);
 		} catch (error) {
-			console.error('Error fetching data:', error);
+			// Log a redacted summary only. The full error object carries the request
+			// body (account password) and headers (session cookie).
+			console.error('[klicktipp] Error fetching data:', {
+				endpoint: options.endpoint,
+				status: error?.response?.status ?? error?.statusCode,
+				message: error?.message,
+			});
 			return res.status(500).json({
 				error: 'Failed to fetch data',
 				message: error?.response?.data || error?.message,
