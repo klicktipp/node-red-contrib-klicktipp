@@ -123,7 +123,12 @@
 			var token = $('#node-input-token').val();
 			// If no token exists, generate one and save it to the hidden field
 			if (!token) {
-				token = Math.random().toString(36).substr(2, 16);
+				// 16 random bytes from a cryptographically secure source, as 32 hex characters.
+				var tokenBytes = new Uint8Array(16);
+				window.crypto.getRandomValues(tokenBytes);
+				token = Array.from(tokenBytes, function (byte) {
+					return ('0' + byte.toString(16)).slice(-2);
+				}).join('');
 				$('#node-input-token').val(token);
 			}
 			// Update the webhook URL field using the token

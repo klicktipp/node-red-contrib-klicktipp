@@ -17,6 +17,11 @@ module.exports = function (RED) {
 		return crypto.timingSafeEqual(leftBuffer, rightBuffer);
 	}
 
+	// Short, non-reversible label for logs so the webhook token itself is never written out.
+	function tokenFingerprint(token) {
+		return crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 8);
+	}
+
 	function removeHttpRoute(method, path, handler) {
 		const router = RED.httpNode && RED.httpNode._router;
 
@@ -65,7 +70,8 @@ module.exports = function (RED) {
 
 		// Build the full webhook URL.
 		node.webhookUrl = (RED.settings.httpNodeRoot || '') + '/klicktipp-webhook/' + node.token;
-		node.log('Webhook URL set to: ' + node.webhookUrl);
+		const logLabel = 'webhook token ' + tokenFingerprint(node.token);
+		node.log('Webhook endpoint registered (' + logLabel + ')');
 
 		// Register an HTTP POST endpoint.
 		const endpoint = '/klicktipp-webhook/' + node.token;
@@ -74,7 +80,7 @@ module.exports = function (RED) {
 			const providedAuthParameterValue = payload[node.authParameterKey];
 
 			if (node.hasAuthentication && !node.authParameterValue) {
-				node.warn(`Rejected webhook request for ${endpoint}: empty authentication value`);
+				node.warn(`Rejected webhook request (${logLabel}): empty authentication value`);
 				res.sendStatus(401);
 				return;
 			}
@@ -83,7 +89,7 @@ module.exports = function (RED) {
 				node.hasAuthentication &&
 				!safeCompare(providedAuthParameterValue, node.authParameterValue)
 			) {
-				node.warn(`Rejected unauthorized webhook request for ${endpoint}`);
+				node.warn(`Rejected unauthorized webhook request (${logLabel})`);
 				res.sendStatus(401);
 				return;
 			}
